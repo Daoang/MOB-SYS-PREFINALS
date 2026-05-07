@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Reviewer: MIS & Mobile Systems</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #05070a;
+            --card: #0f1218;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.5);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(59, 130, 246, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.05) 0%, transparent 40%);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 850px;
+            background: var(--card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+        }
+
+        .bar-bg {
+            height: 4px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 2px;
+            margin-bottom: 30px;
+        }
+
+        #bar-fill {
+            height: 100%;
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .question-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1.4;
+            margin-bottom: 30px;
+        }
+
+        .options-container {
+            display: grid;
+            gap: 12px;
+        }
+
+        .opt-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 18px 24px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+        }
+
+        .opt-card:hover:not(.disabled) {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--accent);
+            transform: translateX(8px);
+        }
+
+        .opt-card.correct {
+            background: rgba(16, 185, 129, 0.1) !important;
+            border-color: var(--success) !important;
+            color: var(--success);
+        }
+
+        .opt-card.wrong {
+            background: rgba(239, 68, 68, 0.1) !important;
+            border-color: var(--error) !important;
+            color: var(--error);
+        }
+
+        .footer-btns {
+            margin-top: 40px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-family: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.1); }
+        .btn-ghost:hover { background: rgba(255,255,255,0.05); color: var(--text-main); }
+
+        #result-screen { display: none; text-align: center; }
+        .score-big { font-size: 5rem; font-weight: 800; color: var(--accent); margin: 20px 0; }
+        
+        #review-list { 
+            display: none; 
+            margin-top: 40px; 
+            text-align: left; 
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 30px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .review-item { margin-bottom: 25px; padding: 15px; background: rgba(255,255,255,0.02); border-radius: 12px; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="quiz-screen">
+        <div class="progress-header">
+            <span id="category-label">MOB SYS REVIEWER PRE FINALS</span>
+            <span>Question <span id="q-curr">1</span>/70</span>
+        </div>
+        <div class="bar-bg"><div id="bar-fill"></div></div>
+        
+        <div id="q-text" class="question-title"></div>
+        <div id="options-box" class="options-container"></div>
+        
+        <div class="footer-btns">
+            <button class="btn btn-ghost" onclick="location.reload()">Reset Exam</button>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <h2>Assessment Complete</h2>
+        <div class="score-big" id="final-score">0/70</div>
+        <p id="feedback-text" style="color: var(--text-dim); margin-bottom: 30px;"></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center;">
+            <button class="btn" style="background: var(--accent); color: white;" onclick="location.reload()">Restart</button>
+            <button class="btn btn-ghost" onclick="toggleReview()">Show Answers</button>
+        </div>
+        
+        <div id="review-list"></div>
+    </div>
+</div>
+
+<script>
+const bank = [
+    // --- MIS DATA (35 Questions) ---
+    { q: "What is a decision support system that provides summary and exception reports at the managerial level?", a: ["Tactical Information System", "Operational System", "Automated Decision System", "Strategic System"] },
+    { q: "Which system is specifically used for the creation of jobs and writing job descriptions?", a: ["Job Analysis and Design Systems", "Recruiting Systems", "Succession Planning Systems", "Workforce Planning Systems"] },
+    { q: "Tactical marketing systems usually work in tandem with operational systems for marketing and finance through:", a: ["Processing of operational data", "External market rumors", "Manual ledger entries", "Stock market analysis"] },
+    { q: "Which system facilitates long-term workforce management using forecasted workforce supply and demand?", a: ["Workforce Planning Systems", "Labor Negotiation Systems", "Compensation Systems", "Recruiting Systems"] },
+    { q: "A 'Strategic Level Information System' is primarily described as being:", a: ["Goal-oriented", "Task-oriented", "Monthly-oriented", "Clerical-oriented"] },
+    { q: "Which tactical accounting system produces cash flow reports for specific timeframes?", a: ["Cash Management System", "Capital Budgeting System", "Investment Management System", "Pricing System"] },
+    { q: "The identification of potential supply and demand issues is a specific process of which system?", a: ["Sales Management System", "Competitive Tracking System", "Pricing System", "Compensation System"] },
+    { q: "Which system ensures replacements for key positions are available during events like retirement or promotion?", a: ["Succession Planning Systems", "Recruiting Systems", "Job Analysis Systems", "Workforce Planning Systems"] },
+    { q: "Strategic Production Information Systems are important because they require:", a: ["Large amounts of capital and resources over a long period", "Daily clerical updates", "Minimal technical expertise", "Short-term staff rotations"] },
+    { q: "Which system handles market segmentation based on target demographics and criteria?", a: ["Strategic Marketing Information System", "Tactical Accounting System", "Cash Management System", "Process Positioning System"] },
+    { q: "In Labor Negotiation Systems, what type of reports are mostly used to see economic standpoints?", a: ["Ad hoc reports", "Regular summary reports", "Exception reports", "Hardware log reports"] },
+    { q: "Which system assesses the strategic advantages of new production technologies?", a: ["Technology Planning and Assessment System", "Facility Design System", "Process Positioning System", "Competitive Tracking System"] },
+    { q: "What tactical system governs the media and devices used to reach selected market segments?", a: ["Advertising and Promotion System", "Pricing System", "Sales Management System", "Distribution Channel System"] },
+    { q: "Vertical integration is a process handled by which system?", a: ["Process Positioning System", "Site Planning System", "Facility Design System", "Market Research System"] },
+    { q: "Which system tracks actual revenues and expenses to assess resource usage?", a: ["Tactical Accounting and Financial Systems", "Investment Management Systems", "Recruiting Systems", "Competitive Tracking Systems"] },
+    { q: "Site Planning and Selection Systems rely on information that is mostly:", a: ["External, objective, and quantitative", "Internal, subjective, and qualitative", "Informal and based on rumors", "Strictly clerical"] },
+    { q: "Which system allows HR managers to create payment plans and benefit availability?", a: ["Compensation and Benefit Systems", "Succession Planning Systems", "Job Analysis Systems", "Recruiting Systems"] },
+    { q: "What system is used to estimate market share for products and services offered?", a: ["Marketing Research System", "Sales Forecasting System", "Pricing System", "Capital Budgeting System"] },
+    { q: "Which system handles the acquisition or disposal of assets for a timeframe?", a: ["Capital Budgeting System", "Cash Management System", "Investment Management System", "Recruiting System"] },
+    { q: "Tactical systems focus on resource allocation, whereas operational systems focus on:", a: ["Task completion", "Goal orientation", "Workforce planning", "Capital investment"] },
+    { q: "Sales Forecasting Systems base predictions on assumptions like government actions and:", b: ["Weather", "Employee height", "Internal office decor", "System clock speed"], a: ["Weather", "Employee height", "Internal office decor", "System clock speed"] },
+    { q: "Unwarranted access to HRIS data can subject an organization to:", a: ["Serious legal liability", "Faster processing speeds", "Increased tax returns", "Higher market share"] },
+    { q: "Which production system processes information concerning layout, personnel, and completion dates?", a: ["Facility Design System", "Site Planning System", "Process Positioning System", "Technology Planning System"] },
+    { q: "The Pricing System allows managers to set prices based on:", a: ["Market volatility", "Employee performance", "Weather patterns", "Office location"] },
+    { q: "Which system manages an organization's investments in stocks, bonds, or other securities?", a: ["Investment Management System", "Cash Management System", "Pricing System", "Competitive Tracking System"] },
+    { q: "Market volatility is monitored specifically by which tracking system?", a: ["Competitive Tracking System", "Sales Management System", "Pricing System", "Recruiting System"] },
+    { q: "Which system handles decisions for employee development via capacity-building?", a: ["Employee Training and Development Systems", "Job Analysis Systems", "Compensation Systems", "Labor Negotiation Systems"] },
+    { q: "Distribution Channel Systems provide information on reliability ratings based on:", a: ["Delivery efficiency", "Employee salary", "Factory color", "Software version"] },
+    { q: "Which system objective is to use consumer preferences to develop new products?", a: ["Product Planning and Development System", "Marketing Research System", "Sales Management System", "Capital Budgeting System"] },
+    { q: "The tactical accounting system is described as a decision support system, NOT an:", a: ["Automated decision system", "Information system", "HRIS application", "Accounting ledger"] },
+    { q: "Which system creates sales forecasts categorized by target demographic and location?", a: ["Sales Forecasting System", "Marketing Research System", "Sales Management System", "Pricing System"] },
+    { q: "What is the primary role of a Recruiting System?", a: ["Provide a pool of qualified applicants", "Write job descriptions", "Manage stock investments", "Design factory layouts"] },
+    { q: "A tactical marketing system has the capacity to create expected and _____ output.", a: ["Unexpected", "Historical", "Manual", "External"] },
+    { q: "Which system is categorized under tactical accounting based on the asset it handles?", a: ["Cash Management System", "Pricing System", "Sales Management System", "Succession Planning"] },
+    { q: "Tactical decisions are diverse, including tasks like selecting staff or:", a: ["Purchasing or leasing equipment", "Defining the 10-year goal", "Writing core code", "Setting tax laws"] },
+
+    // --- MOBILE SYSTEMS DATA (35 Questions) ---
+    { q: "Which attribute allows an ImageView to be used as a button in XML?", a: ["android:onClick", "android:src", "android:id", "android:layout_width"] },
+    { q: "What are the three specific states each button has?", a: ["normal, disabled, pressed", "visible, invisible, active", "static, dynamic, hover", "focused, unfocused, gone"] },
+    { q: "Which image format is described as modern and provides superior lossless/lossy compression?", a: ["WebP", "PNG", "JPEG", "GIF"] },
+    { q: "What is a circular button that appears to float above the layout?", a: ["Floating Action Button (FAB)", "Raised Button", "Flat Button", "ImageButton"] },
+    { q: "Which input control provides a slider for selection (for Android 4.0+)?", a: ["Switch", "ToggleButton", "SeekBar", "CheckBox"] },
+    { q: "What is the correct syntax to inherit a custom style named 'MyFont' for a new style 'BlueLarge'?", a: ["name='MyFont.BlueLarge'", "parent='MyFont'", "style='MyFont+BlueLarge'", "name='BlueLarge'"] },
+    { q: "To display an image in Java, which method is used to set the resource ID?", a: ["setImageResource()", "setSrc()", "setImage()", "setDrawable()"] },
+    { q: "Which callback is triggered when a user focuses on an item and presses a hardware key?", a: ["onKey()", "onClick()", "onTouch()", "onLongClick()"] },
+    { q: "A borderless button is specifically described as being:", a: ["Flat and without a shadow", "Invisible until clicked", "Icon-only", "Non-clickable"] },
+    { q: "What is the collection of attributes that define the look of a view?", a: ["Style", "Theme", "Drawable", "Layout"] },
+    { q: "Which interface contains the onClick() callback method?", a: ["OnClickListener", "OnTouchListener", "OnKeyListener", "ViewListener"] },
+    { q: "The image for an ImageView must be stored in which folder?", a: ["app > src > main > res > drawable", "app > assets", "res > values", "src > main > values"] },
+    { q: "Which tag is used to create a drop-down menu for selecting one option?", a: ["Spinner", "RadioGroup", "CheckBox", "ToggleButton"] },
+    { q: "Which method captures the progress level of a SeekBar in Java?", a: ["getProgress()", "getValue()", "getMax()", "getStatus()"] },
+    { q: "How do you apply a theme to an entire app in the manifest?", a: ["Inside <application> element", "Inside <activity> element", "In the strings.xml", "In the Java file"] },
+    { q: "Which unit is used for textSize in the handout style examples?", a: ["sp", "dp", "px", "pt"] },
+    { q: "A touch gesture like a 'fling' or 'scroll' occurs when the app interprets:", a: ["Patterns of touches", "Button clicks", "Keyboard inputs", "Voice commands"] },
+    { q: "Which attribute sets the text to the left of an icon in a Button tag?", a: ["android:drawableLeft", "android:src", "android:icon", "android:gravity"] },
+    { q: "Inheritance allows a style to inherit properties from an existing style using which attribute?", a: ["parent", "inherit", "name", "src"] },
+    { q: "What is the specific root tag for a group of RadioButtons?", a: ["RadioGroup", "RadioButtonGroup", "Spinner", "Layout"] },
+    { q: "Which input control allows selecting one or more options?", a: ["CheckBox", "RadioButton", "Spinner", "ToggleButton"] },
+    { q: "To match image bounds with drawable dimensions in Java, use:", a: ["setAdjustViewBounds(true)", "setScaleType()", "setLayoutParams()", "setPadding()"] },
+    { q: "What happens when you touch or focus on an item for a second or more?", a: ["onLongClick()", "onClick()", "onKey()", "onTouch()"] },
+    { q: "Which attribute is used to provide a slider-like progress level?", a: ["SeekBar", "Switch", "EditText", "Spinner"] },
+    { q: "To add a view to a layout and set it as the content view in Java, use:", a: ["setContentView(cl)", "addView(img)", "setLayout(cl)", "setContent(cl)"] },
+    { q: "A theme is a collection of attributes that define the format of:", a: ["An activity or entire app", "A single button", "An image resource", "A text string"] },
+    { q: "Which image format is NOT listed as recommended, though supported?", a: ["BMP", "WebP", "PNG", "JPG"] },
+    { q: "In the style example, which typeface is set as a child item?", a: ["monospace", "serif", "sans-serif", "arial"] },
+    { q: "Which attribute sets the maximum value of a SeekBar in XML?", a: ["android:max", "android:limit", "android:progress", "android:id"] },
+    { q: "Which attribute value is used to make a button borderless?", a: ["?android:attr/borderlessButtonStyle", "style='flat'", "android:border='none'", "android:shadow='false'"] },
+    { q: "Which listener handles press, release, or any movement gesture?", a: ["OnTouchListener", "OnClickListener", "OnLongClickListener", "OnKeyListener"] },
+    { q: "What is the return type of toString() after getSelectedItem()?", a: ["String", "Object", "int", "Boolean"] },
+    { q: "Which tag defines the entries for a Spinner in XML?", a: ["android:entries", "android:src", "android:id", "android:text"] },
+    { q: "How many states does a button have according to the handout?", a: ["Three", "Two", "Four", "Five"] },
+    { q: "Which image format was developed by Google?", a: ["WebP", "PNG", "GIF", "JPEG"] }
+];
+
+let quiz = [];
+let current = 0;
+let score = 0;
+let resultsArr = [];
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function init() {
+    quiz = bank.map(item => {
+        const correct = item.a[0];
+        const options = [...item.a];
+        shuffle(options);
+        return { q: item.q, options: options, correct: correct };
+    });
+    // Final shuffle of the 70 questions
+    shuffle(quiz);
+    render();
+}
+
+function render() {
+    const data = quiz[current];
+    document.getElementById('q-curr').innerText = current + 1;
+    document.getElementById('q-text').innerText = data.q;
+    document.getElementById('bar-fill').style.width = `${((current + 1) / 70) * 100}%`;
+    
+    const box = document.getElementById('options-box');
+    box.innerHTML = '';
+    
+    data.options.forEach(opt => {
+        const div = document.createElement('div');
+        div.className = 'opt-card';
+        div.innerText = opt;
+        div.onclick = () => select(opt, div);
+        box.appendChild(div);
+    });
+}
+
+function select(val, el) {
+    const correct = quiz[current].correct;
+    const cards = document.querySelectorAll('.opt-card');
+    cards.forEach(c => c.classList.add('disabled'));
+    
+    resultsArr.push({ q: quiz[current].q, user: val, correct: correct });
+
+    if (val === correct) {
+        el.classList.add('correct');
+        score++;
+    } else {
+        el.classList.add('wrong');
+        cards.forEach(c => { if(c.innerText === correct) c.classList.add('correct'); });
+    }
+
+    setTimeout(() => {
+        current++;
+        if (current < 70) render();
+        else finish();
+    }, 1200);
+}
+
+function finish() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    const screen = document.getElementById('result-screen');
+    screen.style.display = 'block';
+    document.getElementById('final-score').innerText = `${score}/70`;
+    
+    const feedback = score > 60 ? "Exceptional Mastery!" : (score > 45 ? "Strong Performance!" : "Review the handouts again.");
+    document.getElementById('feedback-text').innerText = feedback;
+}
+
+function toggleReview() {
+    const zone = document.getElementById('review-list');
+    zone.style.display = zone.style.display === 'block' ? 'none' : 'block';
+    zone.innerHTML = resultsArr.map((item, i) => `
+        <div class="review-item">
+            <p><strong>${i+1}. ${item.q}</strong></p>
+            <p style="color: ${item.user === item.correct ? 'var(--success)' : 'var(--error)'}">
+                Your Answer: ${item.user}
+            </p>
+            ${item.user !== item.correct ? `<p style="color: var(--success)">Correct: ${item.correct}</p>` : ''}
+        </div>
+    `).join('');
+}
+
+init();
+</script>
+</body>
+</html>
